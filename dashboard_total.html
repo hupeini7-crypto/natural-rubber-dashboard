@@ -36,6 +36,11 @@
   .grid-wrap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .pair-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
   .pair-cell { border: 1px solid #eef1f4; border-radius: 8px; background: #fff; padding: 4px; }
+  #tab3 [data-metric] .pair-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tab3 [data-metric] .pair-cell { min-width: 0; }
+  @media (max-width: 760px) {
+    #tab3 [data-metric] .pair-row { grid-template-columns: minmax(0, 1fr); }
+  }
   .share-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .grid-cell { border: 1px solid #eef1f4; border-radius: 8px; overflow: hidden; background: #fff; }
   .country-block { margin-bottom: 26px; }
@@ -2171,6 +2176,26 @@ document.addEventListener('toggle', function(event){
     event.target.querySelectorAll('.js-plotly-plot').forEach(function(chart){ Plotly.Plots.resize(chart); });
   }
 }, true);
+var cmpChartObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(function(entries){
+  entries.forEach(function(entry){
+    if(entry.contentRect.width > 0) fitComparisonCharts(entry.target);
+  });
+}) : null;
+function fitComparisonCharts(block){
+  if(!window.Plotly) return;
+  requestAnimationFrame(function(){
+    block.querySelectorAll('.js-plotly-plot').forEach(function(chart){
+      if(chart._fullLayout && chart.clientWidth > 0 && chart.getClientRects().length){
+        Plotly.Plots.resize(chart).catch(function(error){ console.warn(error); });
+      }
+    });
+  });
+}
+if(cmpChartObserver){
+  document.querySelectorAll('#tab3 [data-metric] .pair-cell').forEach(function(cell){
+    cmpChartObserver.observe(cell);
+  });
+}
 function cmpFilter(){
   var sel = document.getElementById('cmpCountry');
   var v = sel ? sel.value : 'ALL';
@@ -2180,9 +2205,7 @@ function cmpFilter(){
     var visible = (v==='ALL' || c===v) && (!el.dataset.metric || !metric || el.dataset.metric===metric.value);
     el.hidden = !visible;
     el.style.display = visible ? '' : 'none';
-    if(visible && window.Plotly) requestAnimationFrame(function(){
-      el.querySelectorAll('.js-plotly-plot').forEach(function(chart){ Plotly.Plots.resize(chart); });
-    });
+    if(visible) fitComparisonCharts(el);
   });
 }
 </script>
